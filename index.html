@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#140f1a">
-<meta name="description" content="在夜市经营烤串摊。三轮进货、定价、接团单，看看收摊时能赚多少。">
+<meta name="description" content="在夜市经营烤串摊。备好烤串，招呼客人，临场改价和接团单。三轮之后，看看收摊时赚了多少。">
 <title>收摊前一小时</title>
 <style>
   :root {
@@ -47,12 +47,21 @@
   .step span { font: 10px/1.35 var(--sans); }
   .step[aria-current] { border-color: #a87b53; color: var(--accent); background: #3a2835; }
   .step.done { color: var(--mint); }
+  .mast-tools { display: flex; flex: none; align-items: center; gap: 10px; }
+  .icon-button {
+    min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+    color: var(--accent); cursor: pointer;
+  }
+  .icon-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  .icon-button[aria-pressed="true"] { color: var(--muted); }
+  .icon-button[aria-pressed="true"] .sound-on, .icon-button[aria-pressed="false"] .sound-off { display: none; }
   .layout { display: grid; gap: 22px; align-items: start; }
   .situation { min-width: 0; display: grid; gap: 12px; }
   .scene, .stats, .desk { border: 1px solid var(--line); border-radius: 14px; }
   .scene { overflow: hidden; background: var(--panel); }
-  .art-wrap { position: relative; background: #261a36; }
-  #market { display: block; width: 100%; height: auto; aspect-ratio: 2.17; object-fit: cover; image-rendering: pixelated; }
+  .art-wrap { position: relative; min-width: 0; background: #261a36; }
+  #market { display: block; width: 100%; height: auto; aspect-ratio: 434 / 238; object-fit: cover; image-rendering: pixelated; }
   .location {
     position: absolute; top: 13px; left: 13px; display: flex; align-items: center; gap: 6px;
     padding: 4px 8px; border: 1px solid #a1808073; border-radius: 5px;
@@ -96,7 +105,6 @@
     .option:hover input:not(:disabled):not(:checked) + span { border-color: #9b7698; background: #382941; }
     .primary:hover { background: #ffcf88; }
   }
-  .decision .hint { margin-top: 6px; color: var(--accent); font-size: 12px; }
   [hidden] { display: none !important; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .actions {
@@ -132,9 +140,54 @@
   .round-line { display: grid; grid-template-columns: auto 1fr auto; }
   .round-line time { color: var(--ink); font: 700 13px var(--mono); }
   .round-line span { padding-left: 3px; }
+  .market-clock, .market-price {
+    position: absolute; top: 13px; right: 13px;
+    padding: 5px 9px; color: var(--ink); border: 1px solid #8b6a70;
+    border-radius: 6px; background: #1b1225ea; font: 750 14px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .market-price { top: auto; bottom: 11px; font-size: 16px; color: var(--accent); }
+  .market-price small { color: var(--muted); font: 11px var(--sans); }
+  .market-clock small { color: var(--accent); font: 700 11px var(--sans); }
+  .meter { position: absolute; inset: auto 0 0; height: 3px; background: #251b2e; }
+  .meter span { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--accent); }
+  .scene.is-live .scene-info { min-height: 96px; }
+  .event-log { min-height: 2.8em; }
+  .event-log[data-kind="sale"], .event-log[data-kind="group-sale"] { color: var(--mint); }
+  .event-log[data-kind="short"], .event-log[data-kind="price-out"] { color: var(--loss); }
+  .event-log[data-kind="offer"] { color: var(--accent); }
+  .live-desk .desk-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+  .live-desk .desk-head h2 { font-size: clamp(20px, 4vw, 28px); }
+  .sub-button {
+    min-height: 44px; padding: 6px 12px; color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; background: var(--surface); font: 700 13px var(--sans);
+    cursor: pointer; white-space: nowrap;
+  }
+  .sub-button:hover, .icon-button:hover { border-color: #a48172; }
+  .price-button[aria-pressed="true"] { color: var(--accent); border-color: #bc8b56; background: #412c37; }
+  .price-button[aria-disabled="true"] { opacity: .62; cursor: default; }
+  .price-button[aria-disabled="true"][aria-pressed="true"] { opacity: 1; }
+  .group-card {
+    padding: 11px 12px 12px; margin: 0 0 12px; min-height: 115px;
+    border: 1px solid var(--line); border-radius: 9px; background: #271d2d;
+  }
+  .group-card[data-state="pending"] { border-color: #ab784f; background: #3b292f; box-shadow: inset 3px 0 #d99565; }
+  .group-card h3 { color: var(--ink); font-size: 15px; }
+  .group-card p { margin: 3px 0 8px; color: var(--muted); font-size: 12px; }
+  .group-card .primary, .group-card .sub-button { min-height: 44px; }
+  .primary:disabled { color: #e3c6a1; background: #5a463d; cursor: not-allowed; }
+  .group-card .primary { padding: 6px 3px; }
+  .live-desk .decision { padding-bottom: 14px; }
+  .live-desk .actions { display: none; }
+  .pause-cover {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    background: #170f1bd9; color: var(--accent); font-size: 26px; font-weight: 850;
+  }
+  .closing p strong { display: block; color: var(--ink); margin-bottom: 3px; font: 800 18px/1.3 var(--sans); }
+  .group-placeholder { display: flex; flex-direction: column; justify-content: center; min-height: 89px; }
   .footnote { color: var(--muted); padding: 14px 1px 21px; font-size: 12px; }
   @media (min-width: 840px) {
-    .layout { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); }
+    .layout { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
     .situation { gap: 14px; }
     .scene-info { padding: 18px 19px; }
     .scene-info h2 { font-size: 23px; }
@@ -148,15 +201,19 @@
   }
   @media (max-width: 839px) {
     .shell { max-width: 560px; padding-inline: 15px; }
-    .masthead { min-height: 73px; gap: 8px; margin-bottom: 12px; }
+    .masthead { min-height: 69px; gap: 8px; margin-bottom: 12px; }
     .layout { gap: 11px; }
     .situation { gap: 9px; }
     .brand { gap: 8px; }
     .brand-mark { width: 34px; height: 34px; border-radius: 7px; font-size: 17px; }
     h1 { font-size: clamp(19px, 5.9vw, 28px); }
     .brand p { font-size: 10px; margin-top: 2px; }
-    .steps { gap: 4px; }
-    .step { min-width: 40px; padding: 4px 3px; font-size: 10px; }
+    .mast-tools { gap: 5px; }
+    .steps { gap: 3px; }
+    .market-clock { top: 8px; right: 8px; }
+    .market-price { right: 8px; bottom: 8px; }
+    .scene.is-live .scene-info { min-height: 81px; }
+    .step { min-width: 36px; padding: 4px 3px; font-size: 10px; }
     .step span { font-size: 9px; }
     .scene-info { padding: 9px 12px 10px; }
     .scene-info h2 { font-size: 17px; }
@@ -175,10 +232,12 @@
       box-shadow: 0 -7px 18px #140f1a50;
     }
     .footnote { padding-top: 10px; }
+    .brand-mark { display: none; }
   }
   @media (max-width: 355px) {
     .shell { padding-inline: 10px; }
-    .brand-mark { display: none; }
+    .brand p { font-size: 9px; }
+    h1 { font-size: 19px; }
     .forecast, .decision-title small { font-size: 11px; }
   }
 </style>
@@ -190,18 +249,32 @@
       <div class="brand-mark" aria-hidden="true">串</div>
       <div><h1>收摊前一小时</h1><p>守一个烤串摊，做三轮生意</p></div>
     </div>
-    <ol class="steps" id="steps" aria-label="营业进度"></ol>
+    <div class="mast-tools">
+      <ol class="steps" id="steps" aria-label="营业进度"></ol>
+      <button id="mute" type="button" class="icon-button" aria-pressed="false" aria-label="静音" title="静音">
+        <svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9h4l5-4v14l-5-4H4z"/>
+          <path class="sound-on" d="M16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11"/>
+          <path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
+        </svg>
+      </button>
+    </div>
   </header>
   <main class="layout">
     <aside class="situation" aria-label="摊位状态">
       <section class="scene" aria-labelledby="scene-title">
         <div class="art-wrap">
-          <canvas id="market" width="434" height="200" aria-hidden="true"></canvas>
-          <span class="location">老街夜市</span>
+          <canvas id="market" width="434" height="238" aria-hidden="true"></canvas>
+          <span class="location" id="market-status">老街夜市</span>
+          <p class="market-clock" id="market-clock" hidden><small>营业</small> <span id="clock"></span></p>
+          <p class="market-price" id="market-price" hidden><small>挂牌</small> <span id="sign-price"></span><small> / 串</small></p>
+          <div class="meter" id="meter" hidden aria-hidden="true"><span></span></div>
+          <p class="pause-cover" id="pause-cover" hidden>营业暂停</p>
         </div>
         <div class="scene-info">
           <div class="scene-top"><h2 id="scene-title"></h2><span class="forecast" id="forecast"></span></div>
           <p id="scene-detail"></p>
+          <p id="event-log" class="event-log" role="status" aria-atomic="true" hidden></p>
         </div>
       </section>
       <dl class="stats" aria-label="当前账面">
@@ -215,19 +288,24 @@
 </div>
 <noscript>这个小游戏需要浏览器启用 JavaScript。</noscript>
 
-<script>
+<script id="market-model">
 "use strict";
 
 const STARTING_CASH = 120;
 const STOCK_COST = 4;
 const STOCK_CHOICES = [0, 8, 14, 20];
-const PRICE_ADJUSTMENT = { 8: 4, 10: 0, 12: -4 };
+const PRICES = [8, 10, 12];
 const TIMES = ["21:00", "21:20", "21:40"];
+const WALK_TIME = 1250;
+const CHECKOUT_TIME = 800;
+const DEPART_TIME = 1350;
+const FIRST_ARRIVAL = 2300;
+const ARRIVAL_GAP = 2400;
 const WEATHER = {
-  clear: { name: "夜市刚开场", description: "沿街摊位陆续亮灯，客人还在慢慢进场。", range: [10, 16] },
-  rush: { name: "客流涌进来了", description: "一拨人拐进老街，路过摊前的脚步多了。", range: [17, 24] },
-  rain: { name: "街上飘起小雨", description: "没带伞的人加快脚步，留在街上的客人少了。", range: [5, 11] },
-  slow: { name: "夜市渐渐散场", description: "隔壁摊开始叠凳子，最后一批客人还没走。", range: [8, 14] }
+  clear: { name: "街灯刚刚亮起", description: "沿街摊位陆续亮灯，客人还在慢慢进场。", range: [10, 16] },
+  rush: { name: "街口热闹起来了", description: "一拨人刚拐进老街，这轮路过摊前的脚步多了。", range: [17, 24] },
+  rain: { name: "街上飘起小雨", description: "没带伞的人加快脚步，愿意停下的散客少了。", range: [5, 11] },
+  slow: { name: "夜市渐渐散场", description: "隔壁摊开始叠凳子，街上还有最后一批客人。", range: [8, 14] }
 };
 const NIGHTS = [
   [{ weather: "clear", demand: 13 }, { weather: "rush", demand: 23 }, { weather: "rain", demand: 7 }],
@@ -235,67 +313,221 @@ const NIGHTS = [
   [{ weather: "rush", demand: 18 }, { weather: "rain", demand: 10 }, { weather: "slow", demand: 12 }],
   [{ weather: "clear", demand: 11 }, { weather: "rain", demand: 5 }, { weather: "rush", demand: 24 }]
 ];
-const ORDERS = [{ quantity: 6, price: 8 }, { quantity: 8, price: 9 }, { quantity: 10, price: 8 }];
+const ORDERS = [
+  { guest: "下班的阿杰", quantity: 6, price: 8, look: 4 },
+  { guest: "隔壁摊的周姐", quantity: 8, price: 9, look: 5 },
+  { guest: "来拿夜宵的小夏", quantity: 10, price: 8, look: 6 }
+];
+const GUESTS = [
+  { guest: "夜班师傅", budget: 12, look: 0 },
+  { guest: "路过的学生", budget: 10, look: 1 },
+  { guest: "刚散场的球迷", budget: 12, look: 2 },
+  { guest: "带伞的邻居", budget: 10, look: 3 },
+  { guest: "等车的阿姨", budget: 12, look: 5 },
+  { guest: "逛夜市的小梁", budget: 10, look: 6 },
+];
+const BARGAIN_GUEST = { guest: "来加餐的小何", budget: 8, look: 7 };
 
 function newGame(night = 0) {
-  return { night, round: 0, cash: STARTING_CASH, inventory: 0, receipts: [], stage: "plan" };
+  return { night, round: 0, cash: STARTING_CASH, inventory: 0, receipts: [], stage: "plan", service: null };
 }
 
-function doBusiness(game, choice) {
-  const event = NIGHTS[game.night][game.round];
-  const order = ORDERS[game.round];
-  const available = game.inventory + choice.stock;
-  const expense = choice.stock * STOCK_COST;
-  if (game.stage !== "plan" || !STOCK_CHOICES.includes(choice.stock) ||
-      !Object.hasOwn(PRICE_ADJUSTMENT, choice.price) || expense > game.cash ||
-      (choice.takeOrder && available < order.quantity)) {
-    throw new RangeError("本轮经营选择无效");
+function roundWeather(game) {
+  return NIGHTS[game.night][game.round];
+}
+
+function makeSchedule(round, demand) {
+  const count = demand >= 16 ? 6 : demand >= 10 ? 5 : 4;
+  const guests = Array.from({ length: count }, (_, index) => ({
+    ...GUESTS[(index + 2 * round) % GUESTS.length],
+    quantity: Math.floor((index + 1) * demand / count) - Math.floor(index * demand / count)
+  }));
+  guests.splice(2, 0, { ...ORDERS[round], group: true });
+  guests.splice(4, 0, { ...BARGAIN_GUEST, quantity: demand >= 16 ? 4 : 2 });
+
+  return guests.map((guest, index) => ({
+    ...guest, index,
+    at: FIRST_ARRIVAL + ARRIVAL_GAP * index + [0, 220, -150, 110][index % 4]
+  }));
+}
+
+function startService(game, stock, price) {
+  const expense = stock * STOCK_COST;
+  if (game.stage !== "plan" || !STOCK_CHOICES.includes(stock) || !PRICES.includes(price) || expense > game.cash) {
+    return false;
   }
 
-  const orderSold = choice.takeOrder ? order.quantity : 0;
-  const demand = Math.max(0, event.demand + PRICE_ADJUSTMENT[choice.price]);
-  const walkInSold = Math.min(demand, available - orderSold);
-  const orderRevenue = orderSold * order.price;
-  const walkInRevenue = walkInSold * choice.price;
-  const net = orderRevenue + walkInRevenue - expense;
-  const inventory = available - orderSold - walkInSold;
-  const receipt = { choice, expense, demand, orderSold, walkInSold, orderRevenue, walkInRevenue, inventory, net };
+  const schedule = makeSchedule(game.round, roundWeather(game).demand);
+  game.cash -= expense;
+  game.inventory += stock;
+  game.stage = "service";
+  game.service = {
+    elapsed: 0, next: 0, checkoutPrice: null, paused: false, pending: null,
+    price, changed: false, schedule, duration: schedule.at(-1).at + CHECKOUT_TIME + DEPART_TIME,
+    receipt: { stock, expense, orderSold: 0, orderRevenue: 0, walkInSold: 0, walkInRevenue: 0, missing: 0, priceOut: 0 }
+  };
+  return true;
+}
 
-  return { ...game, inventory, cash: game.cash + net, receipts: [...game.receipts, receipt], stage: "receipt" };
+function setPrice(game, price) {
+  const service = game.service;
+  if (game.stage !== "service" || service.paused || service.changed || service.price === price || !PRICES.includes(price)) {
+    return false;
+  }
+  service.price = price;
+  service.changed = true;
+  return true;
+}
+
+function decideOrder(game, accept) {
+  const service = game.service;
+  if (game.stage !== "service" || service.paused || !service.pending) return null;
+  const guest = service.pending;
+  if (accept && game.inventory < guest.quantity) return null;
+
+  service.pending = null;
+  service.receipt.groupOutcome = accept ? "accepted" : "declined";
+  const revenue = guest.price * guest.quantity;
+  if (accept) {
+    game.inventory -= guest.quantity;
+    game.cash += revenue;
+    service.receipt.orderSold = guest.quantity;
+    service.receipt.orderRevenue = revenue;
+  }
+  return { type: accept ? "group-sale" : "declined", guest, at: service.elapsed, revenue: accept ? revenue : 0 };
+}
+
+function settleGuest(game, guest, price) {
+  const { receipt, elapsed } = game.service;
+  if (price > guest.budget) {
+    receipt.priceOut++;
+    return { type: "price-out", guest, price, at: elapsed };
+  }
+
+  const bought = Math.min(game.inventory, guest.quantity);
+  const missing = guest.quantity - bought;
+  const revenue = bought * price;
+  game.inventory -= bought;
+  game.cash += revenue;
+  receipt.walkInSold += bought;
+  receipt.walkInRevenue += revenue;
+  receipt.missing += missing;
+  return { type: missing ? "short" : "sale", guest, price, at: elapsed, bought, missing, revenue };
+}
+
+function advanceService(game, delta) {
+  const service = game.service;
+  if (game.stage !== "service" || service.paused || service.pending || delta <= 0) return [];
+  const target = Math.min(service.duration, service.elapsed + delta);
+  const events = [];
+
+  while (service.next < service.schedule.length) {
+    const guest = service.schedule[service.next];
+    if (guest.at > target) break;
+    if (guest.group) {
+      service.elapsed = guest.at;
+      service.next++;
+      service.pending = guest;
+      events.push({ type: "offer", guest, at: service.elapsed });
+      return events;
+    }
+    if (service.checkoutPrice === null) {
+      service.checkoutPrice = service.price;
+      events.push({ type: "guest", guest, price: service.price, at: guest.at });
+    }
+    if (guest.at + CHECKOUT_TIME > target) break;
+    service.elapsed = guest.at + CHECKOUT_TIME;
+    events.push(settleGuest(game, guest, service.checkoutPrice));
+    service.checkoutPrice = null;
+    service.next++;
+  }
+
+  service.elapsed = target;
+  if (service.elapsed === service.duration) {
+    const receipt = service.receipt;
+    receipt.net = receipt.orderRevenue + receipt.walkInRevenue - receipt.expense;
+    receipt.inventory = game.inventory;
+    game.receipts.push(receipt);
+    game.stage = "receipt";
+  }
+  return events;
 }
 
 function nextStage(game) {
-  if (game.stage !== "receipt") return game;
-  if (game.round === TIMES.length - 1) return { ...game, stage: "result" };
-  return { ...game, round: game.round + 1, stage: "plan" };
+  if (game.stage !== "receipt") return;
+  game.service = null;
+  if (game.round === TIMES.length - 1) {
+    game.stage = "result";
+  } else {
+    game.round++;
+    game.stage = "plan";
+  }
 }
+</script>
 
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const market = byId("market");
+const marketContext = market.getContext("2d");
+const background = document.createElement("canvas");
+background.width = market.width;
+background.height = market.height;
+
+const desk = byId("desk");
+const clockDisplay = byId("clock");
+const progressBar = byId("meter").firstElementChild;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const sound = createSound();
 const money = amount => amount < 0 ? "−¥" + Math.abs(amount) : "¥" + amount;
 const change = amount => amount > 0 ? "+" + money(amount) : money(amount);
 const tone = amount => amount > 0 ? "positive" : amount < 0 ? "negative" : "";
-const desk = document.getElementById("desk");
-const market = document.getElementById("market");
+
 let game = newGame();
+let backgroundKey = "";
+let frame = 0;
+let lastFrame = null;
+let sceneEvents = [];
 
 function renderSituation() {
   const closed = game.stage === "result";
-  const event = NIGHTS[game.night][game.round];
-  const weather = WEATHER[event.weather];
-  document.getElementById("steps").innerHTML = TIMES.map((time, index) => {
+  const live = game.stage === "service";
+  const { weather: weatherId } = roundWeather(game);
+  const weather = WEATHER[weatherId];
+
+  byId("steps").innerHTML = TIMES.map((time, index) => {
     const active = !closed && index === game.round;
     const done = closed || index < game.round;
     return `<li class="step${done ? " done" : ""}"${active ? ' aria-current="step"' : ""}>${time}<span>${done ? "已完成" : "第 " + (index + 1) + " 轮"}</span></li>`;
   }).join("");
-  document.getElementById("cash").textContent = money(game.cash);
-  document.getElementById("inventory").innerHTML = `${game.inventory}<small>串</small>`;
-  document.getElementById("scene-title").textContent = closed ? "老街打烊了" : weather.name;
-  document.getElementById("forecast").textContent = closed ? "22:00 · 已收摊" : `预计散客 ${weather.range.join("–")} 位`;
-  document.getElementById("scene-detail").textContent = closed ? "" : weather.description;
-  document.getElementById("scene-detail").hidden = closed;
-  drawMarket(market, closed ? "closed" : event.weather, closed ? 3 : game.round);
+  market.closest(".scene").classList.toggle("is-live", live);
+  byId("market-status").textContent = closed ? "老街夜市 · 打烊" : live ? "老街夜市 · 营业中" : "老街夜市";
+  byId("scene-title").textContent = closed ? "老街打烊了" : weather.name;
+  byId("forecast").textContent = closed ? "22:00 · 已收摊" : live ? TIMES[game.round] + " 档" : `预计散客需求 ${weather.range.join("–")} 串`;
+  byId("scene-detail").textContent = weather.description;
+  byId("scene-detail").hidden = closed || live;
+  byId("event-log").hidden = !live;
+  byId("market-clock").hidden = !live;
+  byId("market-price").hidden = !live;
+  byId("meter").hidden = !live;
+  byId("pause-cover").hidden = true;
+  updateStats();
+
+  const key = closed ? "closed" : game.round + weatherId;
+  if (key !== backgroundKey) {
+    drawMarket(background, closed ? "closed" : weatherId, closed ? 3 : game.round);
+    backgroundKey = key;
+  }
+  drawScene();
 }
 
-function option(name, value, label, selected = false, disabled = false) {
+function updateStats() {
+  byId("cash").textContent = money(game.cash);
+  byId("inventory").innerHTML = `${game.inventory}<small>串</small>`;
+}
+
+function option(name, value, label, selected, disabled = false) {
   return `<label class="option"><input type="radio" name="${name}" value="${value}"${selected ? " checked" : ""}${disabled ? " disabled" : ""}><span>${label}</span></label>`;
 }
 
@@ -308,126 +540,528 @@ function action(label, type, id = "") {
 }
 
 function renderPlan() {
-  const order = ORDERS[game.round];
-  const defaultStock = game.inventory >= 10 ? 0 : game.cash >= 14 * STOCK_COST ? 14 : 0;
-  const subtitle = game.round === 0 ? "用 ¥120 本钱，看看今晚能净赚多少。" : `离收摊还有 ${60 - game.round * 20} 分钟。`;
+  const affordable = STOCK_CHOICES.filter(quantity => quantity * STOCK_COST <= game.cash);
+  const desired = game.inventory >= 10 ? 0 : 14;
+  const initialStock = affordable.filter(quantity => quantity <= desired).pop();
+  const subtitle = game.round === 0 ? "拿 ¥120 本钱，备好串就能开张。" : `离收摊还有 ${60 - game.round * 20} 分钟。`;
   return `<form id="business-form">
-    ${deskHead("这一轮怎么卖？", subtitle)}
+    ${deskHead("开摊前备货", subtitle)}
     <div class="desk-content">
       <fieldset class="decision" aria-describedby="stock-details">
         <legend class="visually-hidden">进货</legend>
         <div class="decision-title"><strong aria-hidden="true">进货</strong><small id="stock-details">每串进货成本 ¥4</small></div>
-        <div class="choices">${STOCK_CHOICES.map(stock => option("stock", stock, stock + " 串", stock === defaultStock, stock * STOCK_COST > game.cash)).join("")}</div>
+        <div class="choices">${STOCK_CHOICES.map(stock => option("stock", stock, stock + " 串", stock === initialStock, !affordable.includes(stock))).join("")}</div>
       </fieldset>
       <fieldset class="decision" aria-describedby="price-details">
-        <legend class="visually-hidden">散客定价</legend>
-        <div class="decision-title"><strong aria-hidden="true">散客定价</strong><small id="price-details">客流按 ¥10 估算，价低买的人多</small></div>
-        <div class="choices">${[8, 10, 12].map(price => option("price", price, money(price), price === 10)).join("")}</div>
-      </fieldset>
-      <fieldset class="decision" aria-describedby="order-details order-hint">
-        <legend class="visually-hidden">团单</legend>
-        <div class="decision-title"><strong aria-hidden="true">团单</strong><small id="order-details">${order.quantity} 串共 ${money(order.quantity * order.price)} · 优先出货</small></div>
-        <div class="choices">${option("order", 0, "先不接", true)}${option("order", 1, "接团单")}</div>
-        <p class="hint" id="order-hint" hidden>可卖库存不足 ${order.quantity} 串，加一点进货就能接。</p>
+        <legend class="visually-hidden">初始挂牌价</legend>
+        <div class="decision-title"><strong aria-hidden="true">初始挂牌价</strong><small id="price-details">平价多招客 · 营业中可改一次</small></div>
+        <div class="choices">${PRICES.map(price => option("price", price, money(price), price === 10)).join("")}</div>
       </fieldset>
     </div>
     <div class="actions">
-      <div class="action-note" aria-live="polite" aria-atomic="true"><span>进货支出 <b id="quote-expense"></b></span><span>本轮可卖 <b id="quote-stock"></b></span></div>
-      ${action("开摊做生意", "submit")}
+      <div class="action-note" aria-live="polite" aria-atomic="true"><span>进货支出 <b id="quote-expense"></b></span><span>上架库存 <b id="quote-stock"></b></span></div>
+      ${action("点火开摊", "submit")}
     </div>
   </form>`;
 }
 
 function updateQuote(form) {
   const stock = Number(form.elements.stock.value);
-  const available = game.inventory + stock;
-  const [decline, accept] = form.elements.order;
-  accept.disabled = available < ORDERS[game.round].quantity;
-  if (accept.disabled && accept.checked) decline.checked = true;
-  document.getElementById("order-hint").hidden = !accept.disabled;
-  document.getElementById("quote-expense").textContent = money(stock * STOCK_COST);
-  document.getElementById("quote-stock").textContent = available + " 串";
+  byId("quote-expense").textContent = money(stock * STOCK_COST);
+  byId("quote-stock").textContent = game.inventory + stock + " 串";
+}
+
+function renderService() {
+  return `<div class="live-desk">
+    <header class="desk-head">
+      <div><h2 id="desk-title" class="focus-target" tabindex="-1">摊前营业中</h2><p id="service-state">顾客会按挂牌价自动下单。</p></div>
+      <button type="button" id="pause" class="sub-button">暂停</button>
+    </header>
+    <div class="desk-content">
+      <section id="group-card" class="group-card" aria-labelledby="group-title"></section>
+      <fieldset class="decision" aria-describedby="live-price-hint">
+        <legend class="visually-hidden">临场改价</legend>
+        <div class="decision-title"><strong aria-hidden="true">临场改价</strong><small id="live-price-hint"></small></div>
+        <div class="choices" id="live-prices">${PRICES.map(price => `<button class="sub-button price-button" type="button" data-price="${price}" aria-pressed="false">${money(price)}</button>`).join("")}</div>
+      </fieldset>
+    </div>
+  </div>`;
+}
+
+function updateServiceControls() {
+  const { changed, paused, pending, price, receipt } = game.service;
+  const card = byId("group-card");
+  const groupState = pending ? "pending" : receipt.groupOutcome || "waiting";
+  if (card.dataset.state !== groupState) {
+    card.dataset.state = groupState;
+    if (pending) {
+      card.innerHTML = `<h3 id="group-title" tabindex="-1">${pending.guest}想打包</h3>
+        <p id="group-explainer">${pending.quantity} 串共 ${money(pending.quantity * pending.price)} · ${game.inventory < pending.quantity ? "库存不足，只能婉拒" : "接单会占用摊上的库存"}</p>
+        <div class="choices">
+          <button class="primary" type="button" id="accept-order" aria-describedby="group-explainer">接团单</button>
+          <button class="sub-button" type="button" id="decline-order">婉拒</button>
+        </div>`;
+    } else {
+      const title = groupState === "waiting" ? "团单客人还在路上" : groupState === "accepted" ? "团单已打包" : "这单留给下次";
+      const description = groupState === "waiting" ? "客人到摊前会停下来等你决定。" : groupState === "accepted"
+        ? `卖出 ${receipt.orderSold} 串，进账 ${money(receipt.orderRevenue)}。`
+        : "库存留给接下来的散客。";
+      card.innerHTML = `<div class="group-placeholder"><h3 id="group-title">${title}</h3><p>${description}</p></div>`;
+    }
+  }
+  if (pending) {
+    byId("accept-order").disabled = paused || game.inventory < pending.quantity;
+    byId("decline-order").disabled = paused;
+  }
+  byId("service-state").textContent = pending ? "营业计时已停，等你决定团单。" : "顾客会按到柜台时的挂牌价下单。";
+  byId("live-price-hint").textContent = changed ? "本轮改价已用完" : "余 1 次 · 对接下来的顾客生效";
+  byId("pause").textContent = paused ? "继续营业" : "暂停";
+  byId("pause-cover").hidden = !paused;
+  byId("sign-price").textContent = money(price);
+  byId("live-prices").querySelectorAll("button").forEach(button => {
+    const selected = Number(button.dataset.price) === price;
+    button.setAttribute("aria-pressed", String(selected));
+    button.setAttribute("aria-disabled", String(paused || changed || selected));
+  });
+}
+
+function updateClock() {
+  const { duration, elapsed } = game.service;
+  const seconds = Math.ceil((duration - elapsed) / 1000);
+  const clock = "00:" + String(seconds).padStart(2, "0");
+  if (clockDisplay.textContent !== clock) clockDisplay.textContent = clock;
+  progressBar.style.transform = `scaleX(${elapsed / duration})`;
+}
+
+function showEvent(text, kind = "") {
+  const log = byId("event-log");
+  log.textContent = text;
+  log.dataset.kind = kind;
+}
+
+function report(event) {
+  const { type, guest, bought, missing, revenue, price } = event;
+  if (type === "offer") sceneEvents = [];
+  if (type !== "guest" && type !== "offer") {
+    sceneEvents.push(event);
+    updateStats();
+  }
+  if (type === "guest") {
+    showEvent(`${guest.guest}来到摊前，想买 ${guest.quantity} 串。`);
+  } else if (type === "sale") {
+    showEvent(`${guest.guest}买了 ${bought} 串，进账 ${money(revenue)}！`, type);
+  } else if (type === "short") {
+    showEvent(bought ? `${guest.guest}买走最后 ${bought} 串，少了 ${missing} 串。` : `${guest.guest}想买 ${missing} 串，摊上卖光了。`, type);
+  } else if (type === "price-out") {
+    showEvent(`${guest.guest}觉得 ${money(price)} 一串贵了，转身走了。`, type);
+  } else if (type === "offer") {
+    showEvent(`${guest.guest}到了，问你能不能打包 ${guest.quantity} 串。`, type);
+    updateServiceControls();
+    if (!desk.contains(document.activeElement) || document.activeElement.id === "desk-title") {
+      byId("group-title").focus({ preventScroll: true });
+    }
+  } else {
+    showEvent(type === "group-sale" ? `团单成交，${guest.guest}带走 ${guest.quantity} 串，进账 ${money(revenue)}！` : `婉拒了${guest.guest}的团单，库存留给散客。`, type);
+  }
+  sound.play(type);
 }
 
 function renderReceipt() {
   const receipt = game.receipts[game.round];
-  const price = receipt.choice.price;
-  const missed = receipt.demand - receipt.walkInSold;
-  const notes = [
-    price === 10 ? "这轮有 " + receipt.demand + " 位散客愿意买。" : `按 ${money(price)} 定价，这轮有 ${receipt.demand} 位散客愿意买。`,
-    missed ? `有 ${missed} 位散客遇到缺货。` : "愿意买的散客都买到了。",
-    receipt.inventory && game.round < TIMES.length - 1 ? `剩下 ${receipt.inventory} 串可以带进下一轮。` : ""
-  ].join("");
-  return `${deskHead("这轮卖完了", `${TIMES[game.round]} · 共卖出 ${receipt.orderSold + receipt.walkInSold} 串`)}
+  const notes = [];
+  if (receipt.missing) notes.push(`缺货少卖了 ${receipt.missing} 串。`);
+  if (receipt.priceOut) notes.push(`有 ${receipt.priceOut} 位散客看完价格就走了。`);
+  if (receipt.inventory && game.round < TIMES.length - 1) notes.push(`剩下 ${receipt.inventory} 串带进下一轮。`);
+  if (receipt.inventory && game.round === TIMES.length - 1) notes.push(`剩下 ${receipt.inventory} 串，收摊时不折现。`);
+  return `${deskHead("这一轮打烊了", `${TIMES[game.round]} · 共卖出 ${receipt.orderSold + receipt.walkInSold} 串`)}
     <div class="desk-content">
       <dl class="receipt">
         <div><dt>散客 · ${receipt.walkInSold} 串</dt><dd>${money(receipt.walkInRevenue)}</dd></div>
         <div><dt>团单 · ${receipt.orderSold ? receipt.orderSold + " 串" : "未接"}</dt><dd>${money(receipt.orderRevenue)}</dd></div>
-        <div><dt>进货 · ${receipt.choice.stock} 串</dt><dd>${money(-receipt.expense)}</dd></div>
+        <div><dt>进货 · ${receipt.stock} 串</dt><dd>${money(-receipt.expense)}</dd></div>
         <div class="total"><dt>本轮现金变动</dt><dd class="${tone(receipt.net)}">${change(receipt.net)}</dd></div>
       </dl>
-      <p class="explanation">${notes}</p>
+      <p class="explanation">${notes.join("") || "这一轮收支已经记到账本。"}</p>
     </div>
-    <div class="actions">${action(game.round < TIMES.length - 1 ? "进入下一轮" : "收摊看总账", "button", "advance")}</div>`;
+    <div class="actions">${action(game.round < TIMES.length - 1 ? "准备下一轮" : "收摊看总账", "button", "advance")}</div>`;
 }
 
 function renderResult() {
   const profit = game.cash - STARTING_CASH;
   const totalSold = game.receipts.reduce((total, receipt) => total + receipt.walkInSold + receipt.orderSold, 0);
+  const headline = profit >= 200 ? "今晚生意真旺" : profit > 0 ? "红红火火收摊" : profit === 0 ? "今晚刚好回本" : "今晚交了点学费";
   const rounds = game.receipts.map((receipt, i) => `<li class="round-line">
     <time>${TIMES[i]}</time><span>卖出 ${receipt.walkInSold + receipt.orderSold} 串</span>
     <strong class="${tone(receipt.net)}">${change(receipt.net)}</strong></li>`).join("");
   return `${deskHead("今晚的收摊账单", `卖出 ${totalSold} 串 · 剩货 ${game.inventory} 串`)}
     <div class="desk-content">
-      <div class="closing"><p>整晚净收益</p><strong class="${tone(profit)}">${change(profit)}</strong></div>
+      <div class="closing"><p><strong>${headline}</strong>整晚净收益</p><strong class="${tone(profit)}">${change(profit)}</strong></div>
       <ol class="rounds" aria-label="三轮经营记录">${rounds}</ol>
       <p class="explanation">收摊现金 ${money(game.cash)}，开摊本钱 ${money(STARTING_CASH)}。</p>
     </div>
-    <div class="actions">${action("再开一局", "button", "restart")}</div>`;
+    <div class="actions">${action("再摆一晚", "button", "restart")}</div>`;
 }
 
-function render(goToStage = false) {
+function render(moveFocus = false) {
   renderSituation();
   if (game.stage === "plan") {
     desk.innerHTML = renderPlan();
-    updateQuote(document.getElementById("business-form"));
+    updateQuote(byId("business-form"));
+  } else if (game.stage === "service") {
+    desk.innerHTML = renderService();
+    showEvent("炭火点着了，街口有客人走过来。");
+    updateClock();
+    updateServiceControls();
   } else {
     desk.innerHTML = game.stage === "result" ? renderResult() : renderReceipt();
   }
 
-  if (goToStage) {
-    document.getElementById("desk-title").focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: "instant" });
+  if (moveFocus) {
+    byId("desk-title").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
+
+function wakeService() {
+  lastFrame = null;
+  if (!frame) frame = requestAnimationFrame(runFrame);
+}
+
+function runFrame(now) {
+  frame = 0;
+  const elapsed = lastFrame === null ? 0 : Math.min(80, now - lastFrame);
+  lastFrame = now;
+  const events = advanceService(game, elapsed);
+  events.forEach(report);
+  if (game.stage === "receipt") {
+    sound.play("complete");
+    render(true);
+    return;
+  }
+
+  updateClock();
+  drawScene();
+  if (!game.service.paused && !game.service.pending) {
+    frame = requestAnimationFrame(runFrame);
+  }
+}
+
+function setPaused(paused) {
+  if (game.stage !== "service" || game.service.paused === paused) return;
+  game.service.paused = paused;
+  updateServiceControls();
+  if (paused) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  } else {
+    wakeService();
   }
 }
 
 desk.addEventListener("change", event => {
-  if (event.target.form?.id === "business-form") updateQuote(event.target.form);
+  if (event.target.name === "stock") updateQuote(event.target.form);
 });
 
 desk.addEventListener("submit", event => {
   if (event.target.id !== "business-form") return;
   event.preventDefault();
   const fields = event.target.elements;
-  game = doBusiness(game, {
-    stock: Number(fields.stock.value),
-    price: Number(fields.price.value),
-    takeOrder: fields.order.value === "1"
-  });
+  if (!startService(game, Number(fields.stock.value), Number(fields.price.value))) return;
+  sound.unlock();
+  sound.play("fire");
+  sceneEvents = [];
   render(true);
+  wakeService();
 });
 
 desk.addEventListener("click", event => {
   const button = event.target.closest("button");
-  if (button?.id === "advance") {
-    game = nextStage(game);
-    render(true);
+  if (!button) return;
+  if (button.dataset.price) {
+    if (setPrice(game, Number(button.dataset.price))) {
+      sound.unlock();
+      sound.play("price");
+      updateServiceControls();
+    }
+    return;
   }
-  if (button?.id === "restart") {
-    game = newGame((game.night + 1) % NIGHTS.length);
-    render(true);
+  switch (button.id) {
+    case "pause":
+      if (game.service.paused) sound.unlock();
+      setPaused(!game.service.paused);
+      break;
+    case "accept-order":
+    case "decline-order": {
+      const outcome = decideOrder(game, button.id === "accept-order");
+      if (!outcome) break;
+      sound.unlock();
+      report(outcome);
+      updateServiceControls();
+      drawScene();
+      byId("desk-title").focus({ preventScroll: true });
+      wakeService();
+      break;
+    }
+    case "advance":
+      nextStage(game);
+      render(true);
+      break;
+    case "restart":
+      game = newGame((game.night + 1) % NIGHTS.length);
+      render(true);
+      break;
   }
 });
+
+byId("mute").addEventListener("click", event => {
+  const muted = event.currentTarget.getAttribute("aria-pressed") === "true";
+  event.currentTarget.setAttribute("aria-pressed", String(!muted));
+  sound.mute(!muted);
+  if (muted) {
+    sound.unlock();
+    sound.play("price");
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) setPaused(true);
+});
+window.addEventListener("pagehide", () => setPaused(true));
+reduceMotion.addEventListener?.("change", drawScene);
+
+function createSound() {
+  let audio = null;
+  let output = null;
+  let muted = false;
+  let noise = null;
+  const cues = {
+    sale: [[660, 0, .13, .20], [880, .075, .16, .17], [1175, .15, .20, .12]],
+    "group-sale": [[523, 0, .15, .23], [659, .055, .16, .21], [784, .11, .18, .20], [1047, .17, .27, .16]],
+    short: [[415, 0, .10, .18], [277, .095, .22, .20]],
+    "price-out": [[360, 0, .12, .12], [245, .07, .14, .13]],
+    offer: [[440, 0, .13, .15], [659, .15, .20, .15]],
+    declined: [[330, 0, .15, .13]],
+    price: [[580, 0, .085, .13], [750, .05, .12, .10]],
+    complete: [[392, 0, .16, .10], [523, .12, .22, .12]]
+  };
+
+  function unlock() {
+    if (muted) return;
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      if (!audio) {
+        audio = new Audio();
+        output = audio.createGain();
+        output.gain.value = .32;
+        output.connect(audio.destination);
+      }
+      if (audio.state !== "running") audio.resume().catch(() => {});
+    } catch {
+      audio = null;
+    }
+  }
+
+  function play(type) {
+    if (muted || !audio) return;
+    const now = audio.currentTime;
+    if (type === "fire") {
+      if (!noise) {
+        noise = audio.createBuffer(1, Math.floor(audio.sampleRate * .42), audio.sampleRate);
+        const samples = noise.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      }
+      const source = audio.createBufferSource();
+      const filter = audio.createBiquadFilter();
+      const gain = audio.createGain();
+      source.buffer = noise;
+      filter.type = "bandpass";
+      filter.frequency.value = 1300;
+      gain.gain.setValueAtTime(.20, now);
+      gain.gain.exponentialRampToValueAtTime(.001, now + .4);
+      source.connect(filter).connect(gain).connect(output);
+      source.start(now);
+      return;
+    }
+    for (const [frequency, delay, duration, volume] of cues[type] || []) {
+      const oscillator = audio.createOscillator();
+      const envelope = audio.createGain();
+      const start = now + delay;
+      oscillator.frequency.value = frequency;
+      oscillator.type = type === "short" ? "triangle" : "sine";
+      envelope.gain.setValueAtTime(.001, start);
+      envelope.gain.exponentialRampToValueAtTime(volume, start + .018);
+      envelope.gain.exponentialRampToValueAtTime(.001, start + duration);
+      oscillator.connect(envelope).connect(output);
+      oscillator.start(start);
+      oscillator.stop(start + duration);
+    }
+  }
+
+  function mute(value) {
+    muted = value;
+    if (output) output.gain.setTargetAtTime(muted ? 0 : .32, audio.currentTime, .015);
+  }
+
+  return { unlock, play, mute };
+}
+
+function drawScene() {
+  if (!marketContext) return;
+  const ctx = marketContext;
+  ctx.drawImage(background, 0, 0);
+  if (game.stage !== "service") return;
+
+  const { elapsed, pending, schedule } = game.service;
+  const still = reduceMotion.matches;
+  const raining = roundWeather(game).weather === "rain";
+  drawGrill(ctx, elapsed, still);
+  sceneEvents = sceneEvents.filter(event => elapsed - event.at < DEPART_TIME + 50);
+  const current = [];
+
+  for (const guest of schedule) {
+    const entry = guest.at - WALK_TIME;
+    const result = sceneEvents.find(event => event.guest === guest);
+    const waiting = pending === guest;
+    const processing = !guest.group && elapsed >= guest.at && elapsed < guest.at + CHECKOUT_TIME;
+    const arriving = elapsed >= entry && elapsed < guest.at;
+    const leaving = result && elapsed - result.at < DEPART_TIME;
+    if (!waiting && !processing && !arriving && !leaving) continue;
+
+    const side = guest.index % 2 ? -1 : 1;
+    const counter = 217 + (guest.group ? 15 : 26 * side);
+    const start = side > 0 ? 449 : -15;
+    const exit = side > 0 ? -20 : 454;
+    const arrival = Math.max(0, Math.min(1, (elapsed - entry) / WALK_TIME));
+    const depart = result ? Math.min(1, (elapsed - result.at) / DEPART_TIME) : 0;
+    const x = still ? counter : leaving ? counter + (exit - counter) * depart : start + (counter - start) * arrival;
+    const y = still ? 194 : leaving ? 191 + 27 * depart : 215 - 24 * arrival;
+    const stride = !still && (arriving || (leaving && depart > .09)) ? Math.floor(elapsed / 115) % 4 : 0;
+    current.push({ guest, x, y, stride, waiting, processing, arriving, result });
+  }
+
+  current.sort((first, second) => first.y - second.y);
+  for (const actor of current) {
+    const { guest, x, y, stride, waiting, processing, arriving, result } = actor;
+    const carry = result && (result.revenue > 0);
+    drawGuest(ctx, x, y, guest.look, stride, raining && !waiting && !processing, carry, guest.group);
+    if (!still && arriving && guest.group) drawGuest(ctx, x + 21, y + 4, 3, stride, raining, false, false);
+  }
+
+  for (const actor of current) {
+    const { guest, x, y, waiting, processing, result } = actor;
+    if (waiting || processing) {
+      drawBubble(ctx, x, y - (guest.group ? 46 : 43), waiting ? "团单 · " + guest.quantity + "串" : guest.quantity + " 串", "#ffe1ab");
+    }
+    if (result) drawOutcome(ctx, guest, result, elapsed, still);
+  }
+}
+
+function drawGrill(ctx, elapsed, still) {
+  ctx.fillStyle = "#ffac655a";
+  for (let i = 0; i < 4; i++) {
+    const phase = still ? i * 9 : (elapsed / 45 + i * 9) % 37;
+    ctx.globalAlpha = 1 - phase / 37;
+    ctx.fillRect(Math.round(243 + i * 8 + phase * .18), Math.round(132 - phase), 2, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+const GUEST_PALETTES = [
+  ["#506d83", "#86adbb", "#dca187", "#3a293b"],
+  ["#ac6556", "#e59b70", "#f4bd9b", "#352630"],
+  ["#638262", "#adc681", "#c88a72", "#46303c"],
+  ["#806087", "#c494bd", "#e2ad97", "#42344d"],
+  ["#65577e", "#af96bf", "#bf806a", "#3b2a37"],
+  ["#ab7760", "#efac7d", "#f0bd95", "#613843"],
+  ["#677a91", "#9ac4c7", "#cf927b", "#472f42"],
+  ["#9f5c7f", "#e59d9e", "#e8ad8c", "#44304a"]
+];
+
+function drawGuest(ctx, x, y, look, stride, umbrella, carry, group) {
+  const [coat, trim, skin, hair] = GUEST_PALETTES[look];
+  x = Math.round(x);
+  y = Math.round(y);
+  const pixel = (dx, dy, width, height, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x + dx, y + dy, width, height);
+  };
+  const walk = [0, -2, 0, 2][stride];
+  pixel(-13, -2, 27, 4, "#22162499");
+  pixel(-9, -1, 19, 3, "#2d1c2f");
+  pixel(-6, -10, 5, 8 + walk, "#292435");
+  pixel(2, -10, 5, 8 - walk, "#3d3144");
+  pixel(-7, -4 + walk, 6, 3, "#241b28");
+  pixel(2, -4 - walk, 7, 3, "#241b28");
+  pixel(-8, -24, 16, 15, coat);
+  pixel(-6, -25, 12, 3, trim);
+  pixel(-7, -22, 2, 11, trim);
+  pixel(-11, -22, 4, 9 - walk, coat);
+  pixel(8, -22, 4, 9 + walk, coat);
+  pixel(-10, -15 - walk, 3, 3, skin);
+  pixel(8, -15 + walk, 3, 3, skin);
+  pixel(-6, -36, 12, 11, hair);
+  pixel(-7, -33, 14, 5, hair);
+  pixel(-5, -31, 10, 7, skin);
+  pixel(-3, -29, 2, 2, "#392734");
+  pixel(3, -29, 2, 2, "#392734");
+  pixel(-2, -25, 5, 1, "#92565a");
+  if (look === 0 || group) {
+    pixel(-7, -37, 13, 5, coat);
+    pixel(-8, -33, 16, 2, trim);
+  }
+  if (umbrella) {
+    pixel(11, -43, 1, 22, "#d6a8a9");
+    pixel(-12, -49, 24, 3, coat);
+    pixel(-16, -46, 32, 5, coat);
+    pixel(-18, -42, 36, 2, trim);
+    pixel(-8, -48, 15, 3, trim);
+  }
+  if (carry) {
+    pixel(9, -15, 10, 12, "#814d49");
+    pixel(10, -16, 8, 10, "#e2ad77");
+    pixel(11, -17, 5, 2, "#fceed0");
+  }
+}
+
+function drawBubble(ctx, x, y, text, color, emphasis = false) {
+  ctx.font = `bold ${emphasis ? 15 : 13}px system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const width = Math.ceil(ctx.measureText(text).width) + 15;
+  const height = emphasis ? 23 : 20;
+  x = Math.round(Math.max(width / 2 + 6, Math.min(428 - width / 2, x)));
+  y = Math.round(y);
+  ctx.fillStyle = "#201525ef";
+  ctx.fillRect(x - width / 2, y - height / 2, width, height);
+  ctx.fillStyle = color;
+  ctx.fillRect(x - width / 2, y - height / 2, width, 1);
+  ctx.fillText(text, x, y + 1);
+}
+
+function drawOutcome(ctx, guest, result, elapsed, still) {
+  const life = elapsed - result.at;
+  const successful = result.type === "sale" || result.type === "group-sale";
+  const text = {
+    sale: () => "+" + money(result.revenue),
+    "group-sale": () => "团单 +" + money(result.revenue),
+    short: () => result.revenue ? "+" + money(result.revenue) + " · 缺货" : "卖光了",
+    "price-out": () => "嫌贵走了",
+    declined: () => "团单婉拒"
+  }[result.type]();
+  const color = successful ? "#b9edc9" : result.type === "declined" ? "#d7c3d7" : "#ffb5a7";
+  const x = 217 + (guest.index % 2 ? -29 : 29);
+  const y = still ? 139 : 144 - Math.min(25, life / 45);
+  if (!still) ctx.globalAlpha = Math.min(1, (DEPART_TIME - life) / 240);
+  if (successful && !still) {
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? "#ffcd80" : "#ffe9b6";
+      ctx.fillRect(Math.round(x + (i - 2) * (9 + life / 45)), Math.round(y + 20 + life / 95 + i % 2 * 6), 3, 3);
+    }
+  }
+  drawBubble(ctx, x, y, text, color, true);
+  ctx.globalAlpha = 1;
+}
 
 // Pixel scenery is drawn locally so the game can be shared as a single file.
 function drawMarket(canvas, weather, round) {
@@ -464,7 +1098,7 @@ function drawMarket(canvas, weather, round) {
   sky.addColorStop(0, ["#21172e", "#18152e", "#1a1328", "#181422"][round]);
   sky.addColorStop(1, raining ? "#443052" : "#663955");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, 200);
+  ctx.fillRect(0, 0, width, canvas.height);
   if (!raining) {
     glow(349, 30, 50, "#f8ac7740");
     shape([[342,19],[354,19],[361,26],[361,37],[355,44],[343,44],[337,38],[337,27]], "#f7b782");
@@ -486,13 +1120,27 @@ function drawMarket(canvas, weather, round) {
     x += w + 2;
   }
 
-  pixel(0, 126, width, 74, "#32253b");
-  shape([[0,155],[120,135],[316,135],[434,153],[434,200],[0,200]], raining ? "#342d44" : "#433047");
-  shape([[0,176],[156,142],[283,142],[434,177],[434,200],[0,200]], "#513749");
-  shape([[0,194],[185,162],[260,162],[434,197],[434,200],[0,200]], "#5c3d4d");
-  for (let i = 0; i < 80; i++) {
-    const x = random(width), y = 134 + random(65);
+  pixel(0, 126, width, canvas.height - 126, "#32253b");
+  shape([[0,155],[120,135],[316,135],[434,153],[434,238],[0,238]], raining ? "#342d44" : "#433047");
+  shape([[0,176],[156,142],[283,142],[434,177],[434,238],[0,238]], "#513749");
+  shape([[0,194],[185,162],[260,162],[434,197],[434,238],[0,238]], "#5c3d4d");
+  for (let i = 0; i < 115; i++) {
+    const x = random(width), y = 134 + random(102);
     pixel(x, y, 2 + random(13), 1, ["#624253", "#392940", "#744858", "#51364e"][random(4)]);
+  }
+
+
+  for (let x = -35; x < width; x += 62) {
+    pixel(x, 226, 50, 1, "#432e43");
+    pixel(x + 24, 207, 35, 1, "#4a3246");
+  }
+  if (!closed) {
+    glow(228, 207, 99, raining ? "#eba9744b" : "#d9905441");
+    for (let i = 0; i < 22; i++) {
+      const x = 133 + random(170);
+      const y = 175 + random(57);
+      pixel(x, y, 3 + random(12), 1, raining ? "#9b6a64" : "#725063");
+    }
   }
 
   function distantStall(x, y, w, colors) {
@@ -546,6 +1194,15 @@ function drawMarket(canvas, weather, round) {
     pixel(166, 127, 25, 9, "#72394a");
     pixel(171, 125, 5, 10, "#d47f55");
     pixel(180, 124, 6, 11, "#e69860");
+
+    // The owner and cooking rack sit behind the foreground countertop.
+    pixel(199, 118, 18, 19, "#51415c");
+    pixel(201, 122, 15, 14, "#d29465");
+    pixel(201, 111, 13, 12, "#e2a57e");
+    pixel(200, 107, 15, 6, "#4b3546");
+    pixel(199, 111, 17, 2, "#af6f63");
+    pixel(203, 116, 2, 2, "#553443");
+    pixel(210, 116, 2, 2, "#553443");
     pixel(232, 126, 40, 10, "#833e44");
     for (let x = 236; x < 271; x += 7) {
       pixel(x, 129 - random(4), 5, 6, "#e99952");
@@ -612,7 +1269,7 @@ function drawMarket(canvas, weather, round) {
 
   if (raining) {
     for (let i = 0; i < 107; i++) {
-      const x = random(width), y = 8 + random(184);
+      const x = random(width), y = 8 + random(226);
       pixel(x, y, 1, 4, i % 3 ? "#a2a3d060" : "#d7bdd97a");
       pixel(x - 1, y + 4, 1, 2, "#a2a3d045");
     }
@@ -623,6 +1280,7 @@ function drawMarket(canvas, weather, round) {
     }
   }
 }
+
 
 render();
 </script>
