@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140f1a">
+<meta name="description" content="在夜市经营烤串摊。三轮进货、定价、接团单，看看收摊时能赚多少。">
+<title>收摊前一小时</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #140f1a; --panel: #211827; --surface: #2b2032;
+    --ink: #fff1df; --muted: #c2afc3; --line: #48364e;
+    --accent: #ffc36c; --mint: #a9dfbe; --loss: #ffabac;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0; min-width: 0; color: var(--ink);
+    font: 15px/1.55 var(--sans);
+    background: radial-gradient(ellipse at 27% 12%, #2a1931 0%, var(--bg) 55%) fixed;
+  }
+  h1, h2, h3, p, ol, dl, dd { margin: 0; }
+  button, input { font: inherit; }
+  button, label { -webkit-tap-highlight-color: transparent; }
+  .shell { width: min(100%, 1128px); margin: auto; padding: 0 24px; }
+  .masthead {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 20px; min-height: 96px; margin-bottom: 23px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .brand-mark {
+    display: grid; place-items: center; flex: none; width: 45px; height: 45px;
+    color: var(--accent); background: #36243c; border: 1px solid #735348;
+    border-radius: 10px; font-size: 21px; font-weight: 800; line-height: 1;
+  }
+  h1 { font-size: clamp(23px, 4vw, 34px); line-height: 1.2; letter-spacing: .015em; }
+  .brand p { margin-top: 4px; color: var(--muted); font-size: 12px; }
+  .steps { display: flex; padding: 0; gap: 8px; list-style: none; flex: none; }
+  .step {
+    display: flex; flex-direction: column; align-items: center; min-width: 60px;
+    padding: 5px 7px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 7px; background: #1e1624; font: 700 12px/1.45 var(--mono);
+  }
+  .step span { font: 10px/1.35 var(--sans); }
+  .step[aria-current] { border-color: #a87b53; color: var(--accent); background: #3a2835; }
+  .step.done { color: var(--mint); }
+  .layout { display: grid; gap: 22px; align-items: start; }
+  .situation { min-width: 0; display: grid; gap: 12px; }
+  .scene, .stats, .desk { border: 1px solid var(--line); border-radius: 14px; }
+  .scene { overflow: hidden; background: var(--panel); }
+  .art-wrap { position: relative; background: #261a36; }
+  #market { display: block; width: 100%; height: auto; aspect-ratio: 2.17; object-fit: cover; image-rendering: pixelated; }
+  .location {
+    position: absolute; top: 13px; left: 13px; display: flex; align-items: center; gap: 6px;
+    padding: 4px 8px; border: 1px solid #a1808073; border-radius: 5px;
+    background: #1b1225de; color: var(--ink); font-size: 11px; line-height: 1.4;
+  }
+  .location::before { content: ""; width: 5px; height: 5px; background: var(--accent); box-shadow: 0 0 7px #ffc36c; }
+  .scene-info { padding: 14px 17px 15px; border-top: 1px solid #56414f; }
+  .scene-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
+  .scene-info h2 { font-size: 19px; line-height: 1.3; }
+  .forecast { color: var(--accent); font-size: 13px; font-weight: 700; }
+  .scene-info p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); }
+  .stat { min-width: 0; padding: 10px 15px; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat dt { font-size: 12px; color: var(--muted); }
+  .stat dd { font: 750 20px/1.25 var(--mono); white-space: nowrap; }
+  .stat dd small { font: 12px var(--sans); margin-left: 3px; color: var(--muted); }
+  .desk { background: var(--panel); min-width: 0; }
+  .desk-head { padding: 17px 19px 14px; }
+  .desk-head h2 { font-size: 25px; line-height: 1.25; }
+  .desk-head p { margin-top: 4px; color: var(--muted); font-size: 13px; }
+  .focus-target:focus { outline: none; }
+  .desk-content { padding: 0 19px; }
+  .decision { min-inline-size: 0; margin: 0; padding: 12px 0 13px; border: 0; border-top: 1px solid var(--line); }
+  .decision-title { display: flex; align-items: baseline; justify-content: space-between; gap: 3px 10px; flex-wrap: wrap; margin-bottom: 7px; }
+  .decision-title strong { font-size: 15px; }
+  .decision-title small { color: var(--muted); font-size: 12px; }
+  .choices { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 7px; }
+  .option { display: grid; min-width: 0; cursor: pointer; }
+  .option input { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
+  .option span {
+    min-width: 0; display: grid; place-items: center; min-height: 44px; padding: 4px;
+    border: 1px solid var(--line); border-radius: 8px;
+    color: var(--ink); background: var(--surface); font-size: 14px;
+    font-weight: 650; text-align: center;
+  }
+  .option input:checked + span { border-color: #bc8b56; color: var(--accent); background: #412c37; box-shadow: inset 0 0 0 1px #bc8b5638; }
+  .option input:disabled + span { color: #ad9aaa; background: #221a28; border-style: dashed; cursor: not-allowed; }
+  .option input:focus-visible + span, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @media (hover: hover) {
+    .option:hover input:not(:disabled):not(:checked) + span { border-color: #9b7698; background: #382941; }
+    .primary:hover { background: #ffcf88; }
+  }
+  .decision .hint { margin-top: 6px; color: var(--accent); font-size: 12px; }
+  [hidden] { display: none !important; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .actions {
+    padding: 11px 19px 17px; display: grid; gap: 6px;
+    border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; background: var(--panel);
+  }
+  .action-note { display: flex; justify-content: space-between; gap: 5px 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+  .action-note b { color: var(--ink); font-weight: 700; }
+  .primary {
+    position: relative; width: 100%; min-height: 49px; padding: 9px 34px;
+    border: 0; border-radius: 8px; cursor: pointer; color: #30201e;
+    background: var(--accent); font-weight: 850; line-height: 1.3;
+  }
+  .primary:active { background: #edab56; }
+  .primary .arrow { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 19px; }
+  .receipt { margin-bottom: 15px; border: 1px solid var(--line); border-radius: 9px; background: #1b1421; padding: 0 13px; }
+  .receipt div, .round-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0; }
+  .receipt div + div, .round-line + .round-line { border-top: 1px dashed var(--line); }
+  .receipt dt, .round-line span { color: var(--muted); font-size: 13px; }
+  .receipt dd, .round-line strong { font: 700 14px/1.4 var(--mono); white-space: nowrap; }
+  .receipt .total { border-top-style: solid; }
+  .receipt .total dt { color: var(--ink); }
+  .positive { color: var(--mint); }
+  .negative { color: var(--loss); }
+  .explanation { margin: 0 0 15px; color: var(--muted); font-size: 13px; }
+  .closing {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px 12px; flex-wrap: wrap;
+    margin-bottom: 13px; padding: 12px 14px; border: 1px solid #63504f; border-radius: 9px; background: #332636;
+  }
+  .closing p { color: var(--muted); font-size: 13px; }
+  .closing strong { font: 800 clamp(29px, 7vw, 43px)/1.15 var(--mono); }
+  .rounds { list-style: none; padding: 0; margin: 0 0 12px; }
+  .round-line { display: grid; grid-template-columns: auto 1fr auto; }
+  .round-line time { color: var(--ink); font: 700 13px var(--mono); }
+  .round-line span { padding-left: 3px; }
+  .footnote { color: var(--muted); padding: 14px 1px 21px; font-size: 12px; }
+  @media (min-width: 840px) {
+    .layout { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); }
+    .situation { gap: 14px; }
+    .scene-info { padding: 18px 19px; }
+    .scene-info h2 { font-size: 23px; }
+    .stat { display: block; padding: 13px 17px; }
+    .stat dd { margin-top: 3px; font-size: 25px; }
+    .desk-head { padding: 21px 22px 15px; }
+    .desk-head h2 { font-size: 30px; }
+    .desk-content { padding-inline: 22px; }
+    .decision { padding-block: 13px 14px; }
+    .actions { padding-inline: 22px; }
+  }
+  @media (max-width: 839px) {
+    .shell { max-width: 560px; padding-inline: 15px; }
+    .masthead { min-height: 73px; gap: 8px; margin-bottom: 12px; }
+    .layout { gap: 11px; }
+    .situation { gap: 9px; }
+    .brand { gap: 8px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 7px; font-size: 17px; }
+    h1 { font-size: clamp(19px, 5.9vw, 28px); }
+    .brand p { font-size: 10px; margin-top: 2px; }
+    .steps { gap: 4px; }
+    .step { min-width: 40px; padding: 4px 3px; font-size: 10px; }
+    .step span { font-size: 9px; }
+    .scene-info { padding: 9px 12px 10px; }
+    .scene-info h2 { font-size: 17px; }
+    .forecast { font-size: 12px; }
+    .location { top: 9px; left: 9px; }
+    .stat { padding: 8px 11px; }
+    .desk-head { padding: 12px 12px 9px; }
+    .desk-head h2 { font-size: 21px; }
+    .desk-head p { font-size: 12px; }
+    .desk-content { padding-inline: 12px; }
+    .decision { padding-block: 8px 9px; }
+    .decision-title { margin-bottom: 5px; }
+    .decision-title strong { font-size: 14px; }
+    .actions {
+      position: sticky; z-index: 1; bottom: 0; padding: 7px 12px max(9px, env(safe-area-inset-bottom));
+      box-shadow: 0 -7px 18px #140f1a50;
+    }
+    .footnote { padding-top: 10px; }
+  }
+  @media (max-width: 355px) {
+    .shell { padding-inline: 10px; }
+    .brand-mark { display: none; }
+    .forecast, .decision-title small { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">串</div>
+      <div><h1>收摊前一小时</h1><p>守一个烤串摊，做三轮生意</p></div>
+    </div>
+    <ol class="steps" id="steps" aria-label="营业进度"></ol>
+  </header>
+  <main class="layout">
+    <aside class="situation" aria-label="摊位状态">
+      <section class="scene" aria-labelledby="scene-title">
+        <div class="art-wrap">
+          <canvas id="market" width="434" height="200" aria-hidden="true"></canvas>
+          <span class="location">老街夜市</span>
+        </div>
+        <div class="scene-info">
+          <div class="scene-top"><h2 id="scene-title"></h2><span class="forecast" id="forecast"></span></div>
+          <p id="scene-detail"></p>
+        </div>
+      </section>
+      <dl class="stats" aria-label="当前账面">
+        <div class="stat"><dt>手头现金</dt><dd id="cash"></dd></div>
+        <div class="stat"><dt>摊上库存</dt><dd id="inventory"></dd></div>
+      </dl>
+    </aside>
+    <section class="desk" id="desk" aria-labelledby="desk-title"></section>
+  </main>
+  <p class="footnote">未卖完的串可带进下一轮，收摊后剩货不折现。</p>
+</div>
+<noscript>这个小游戏需要浏览器启用 JavaScript。</noscript>
+
+<script>
+"use strict";
+
+const STARTING_CASH = 120;
+const STOCK_COST = 4;
+const STOCK_CHOICES = [0, 8, 14, 20];
+const PRICE_ADJUSTMENT = { 8: 4, 10: 0, 12: -4 };
+const TIMES = ["21:00", "21:20", "21:40"];
+const WEATHER = {
+  clear: { name: "夜市刚开场", description: "沿街摊位陆续亮灯，客人还在慢慢进场。", range: [10, 16] },
+  rush: { name: "客流涌进来了", description: "一拨人拐进老街，路过摊前的脚步多了。", range: [17, 24] },
+  rain: { name: "街上飘起小雨", description: "没带伞的人加快脚步，留在街上的客人少了。", range: [5, 11] },
+  slow: { name: "夜市渐渐散场", description: "隔壁摊开始叠凳子，最后一批客人还没走。", range: [8, 14] }
+};
+const NIGHTS = [
+  [{ weather: "clear", demand: 13 }, { weather: "rush", demand: 23 }, { weather: "rain", demand: 7 }],
+  [{ weather: "rain", demand: 8 }, { weather: "clear", demand: 16 }, { weather: "rush", demand: 20 }],
+  [{ weather: "rush", demand: 18 }, { weather: "rain", demand: 10 }, { weather: "slow", demand: 12 }],
+  [{ weather: "clear", demand: 11 }, { weather: "rain", demand: 5 }, { weather: "rush", demand: 24 }]
+];
+const ORDERS = [{ quantity: 6, price: 8 }, { quantity: 8, price: 9 }, { quantity: 10, price: 8 }];
+
+function newGame(night = 0) {
+  return { night, round: 0, cash: STARTING_CASH, inventory: 0, receipts: [], stage: "plan" };
+}
+
+function doBusiness(game, choice) {
+  const event = NIGHTS[game.night][game.round];
+  const order = ORDERS[game.round];
+  const available = game.inventory + choice.stock;
+  const expense = choice.stock * STOCK_COST;
+  if (game.stage !== "plan" || !STOCK_CHOICES.includes(choice.stock) ||
+      !Object.hasOwn(PRICE_ADJUSTMENT, choice.price) || expense > game.cash ||
+      (choice.takeOrder && available < order.quantity)) {
+    throw new RangeError("本轮经营选择无效");
+  }
+
+  const orderSold = choice.takeOrder ? order.quantity : 0;
+  const demand = Math.max(0, event.demand + PRICE_ADJUSTMENT[choice.price]);
+  const walkInSold = Math.min(demand, available - orderSold);
+  const orderRevenue = orderSold * order.price;
+  const walkInRevenue = walkInSold * choice.price;
+  const net = orderRevenue + walkInRevenue - expense;
+  const inventory = available - orderSold - walkInSold;
+  const receipt = { choice, expense, demand, orderSold, walkInSold, orderRevenue, walkInRevenue, inventory, net };
+
+  return { ...game, inventory, cash: game.cash + net, receipts: [...game.receipts, receipt], stage: "receipt" };
+}
+
+function nextStage(game) {
+  if (game.stage !== "receipt") return game;
+  if (game.round === TIMES.length - 1) return { ...game, stage: "result" };
+  return { ...game, round: game.round + 1, stage: "plan" };
+}
+
+const money = amount => amount < 0 ? "−¥" + Math.abs(amount) : "¥" + amount;
+const change = amount => amount > 0 ? "+" + money(amount) : money(amount);
+const tone = amount => amount > 0 ? "positive" : amount < 0 ? "negative" : "";
+const desk = document.getElementById("desk");
+const market = document.getElementById("market");
+let game = newGame();
+
+function renderSituation() {
+  const closed = game.stage === "result";
+  const event = NIGHTS[game.night][game.round];
+  const weather = WEATHER[event.weather];
+  document.getElementById("steps").innerHTML = TIMES.map((time, index) => {
+    const active = !closed && index === game.round;
+    const done = closed || index < game.round;
+    return `<li class="step${done ? " done" : ""}"${active ? ' aria-current="step"' : ""}>${time}<span>${done ? "已完成" : "第 " + (index + 1) + " 轮"}</span></li>`;
+  }).join("");
+  document.getElementById("cash").textContent = money(game.cash);
+  document.getElementById("inventory").innerHTML = `${game.inventory}<small>串</small>`;
+  document.getElementById("scene-title").textContent = closed ? "老街打烊了" : weather.name;
+  document.getElementById("forecast").textContent = closed ? "22:00 · 已收摊" : `预计散客 ${weather.range.join("–")} 位`;
+  document.getElementById("scene-detail").textContent = closed ? "" : weather.description;
+  document.getElementById("scene-detail").hidden = closed;
+  drawMarket(market, closed ? "closed" : event.weather, closed ? 3 : game.round);
+}
+
+function option(name, value, label, selected = false, disabled = false) {
+  return `<label class="option"><input type="radio" name="${name}" value="${value}"${selected ? " checked" : ""}${disabled ? " disabled" : ""}><span>${label}</span></label>`;
+}
+
+function deskHead(title, subtitle) {
+  return `<header class="desk-head"><h2 id="desk-title" class="focus-target" tabindex="-1">${title}</h2><p>${subtitle}</p></header>`;
+}
+
+function action(label, type, id = "") {
+  return `<button class="primary" type="${type}"${id ? ' id="' + id + '"' : ""}>${label}<span class="arrow" aria-hidden="true">→</span></button>`;
+}
+
+function renderPlan() {
+  const order = ORDERS[game.round];
+  const defaultStock = game.inventory >= 10 ? 0 : game.cash >= 14 * STOCK_COST ? 14 : 0;
+  const subtitle = game.round === 0 ? "用 ¥120 本钱，看看今晚能净赚多少。" : `离收摊还有 ${60 - game.round * 20} 分钟。`;
+  return `<form id="business-form">
+    ${deskHead("这一轮怎么卖？", subtitle)}
+    <div class="desk-content">
+      <fieldset class="decision" aria-describedby="stock-details">
+        <legend class="visually-hidden">进货</legend>
+        <div class="decision-title"><strong aria-hidden="true">进货</strong><small id="stock-details">每串进货成本 ¥4</small></div>
+        <div class="choices">${STOCK_CHOICES.map(stock => option("stock", stock, stock + " 串", stock === defaultStock, stock * STOCK_COST > game.cash)).join("")}</div>
+      </fieldset>
+      <fieldset class="decision" aria-describedby="price-details">
+        <legend class="visually-hidden">散客定价</legend>
+        <div class="decision-title"><strong aria-hidden="true">散客定价</strong><small id="price-details">客流按 ¥10 估算，价低买的人多</small></div>
+        <div class="choices">${[8, 10, 12].map(price => option("price", price, money(price), price === 10)).join("")}</div>
+      </fieldset>
+      <fieldset class="decision" aria-describedby="order-details order-hint">
+        <legend class="visually-hidden">团单</legend>
+        <div class="decision-title"><strong aria-hidden="true">团单</strong><small id="order-details">${order.quantity} 串共 ${money(order.quantity * order.price)} · 优先出货</small></div>
+        <div class="choices">${option("order", 0, "先不接", true)}${option("order", 1, "接团单")}</div>
+        <p class="hint" id="order-hint" hidden>可卖库存不足 ${order.quantity} 串，加一点进货就能接。</p>
+      </fieldset>
+    </div>
+    <div class="actions">
+      <div class="action-note" aria-live="polite" aria-atomic="true"><span>进货支出 <b id="quote-expense"></b></span><span>本轮可卖 <b id="quote-stock"></b></span></div>
+      ${action("开摊做生意", "submit")}
+    </div>
+  </form>`;
+}
+
+function updateQuote(form) {
+  const stock = Number(form.elements.stock.value);
+  const available = game.inventory + stock;
+  const [decline, accept] = form.elements.order;
+  accept.disabled = available < ORDERS[game.round].quantity;
+  if (accept.disabled && accept.checked) decline.checked = true;
+  document.getElementById("order-hint").hidden = !accept.disabled;
+  document.getElementById("quote-expense").textContent = money(stock * STOCK_COST);
+  document.getElementById("quote-stock").textContent = available + " 串";
+}
+
+function renderReceipt() {
+  const receipt = game.receipts[game.round];
+  const price = receipt.choice.price;
+  const missed = receipt.demand - receipt.walkInSold;
+  const notes = [
+    price === 10 ? "这轮有 " + receipt.demand + " 位散客愿意买。" : `按 ${money(price)} 定价，这轮有 ${receipt.demand} 位散客愿意买。`,
+    missed ? `有 ${missed} 位散客遇到缺货。` : "愿意买的散客都买到了。",
+    receipt.inventory && game.round < TIMES.length - 1 ? `剩下 ${receipt.inventory} 串可以带进下一轮。` : ""
+  ].join("");
+  return `${deskHead("这轮卖完了", `${TIMES[game.round]} · 共卖出 ${receipt.orderSold + receipt.walkInSold} 串`)}
+    <div class="desk-content">
+      <dl class="receipt">
+        <div><dt>散客 · ${receipt.walkInSold} 串</dt><dd>${money(receipt.walkInRevenue)}</dd></div>
+        <div><dt>团单 · ${receipt.orderSold ? receipt.orderSold + " 串" : "未接"}</dt><dd>${money(receipt.orderRevenue)}</dd></div>
+        <div><dt>进货 · ${receipt.choice.stock} 串</dt><dd>${money(-receipt.expense)}</dd></div>
+        <div class="total"><dt>本轮现金变动</dt><dd class="${tone(receipt.net)}">${change(receipt.net)}</dd></div>
+      </dl>
+      <p class="explanation">${notes}</p>
+    </div>
+    <div class="actions">${action(game.round < TIMES.length - 1 ? "进入下一轮" : "收摊看总账", "button", "advance")}</div>`;
+}
+
+function renderResult() {
+  const profit = game.cash - STARTING_CASH;
+  const totalSold = game.receipts.reduce((total, receipt) => total + receipt.walkInSold + receipt.orderSold, 0);
+  const rounds = game.receipts.map((receipt, i) => `<li class="round-line">
+    <time>${TIMES[i]}</time><span>卖出 ${receipt.walkInSold + receipt.orderSold} 串</span>
+    <strong class="${tone(receipt.net)}">${change(receipt.net)}</strong></li>`).join("");
+  return `${deskHead("今晚的收摊账单", `卖出 ${totalSold} 串 · 剩货 ${game.inventory} 串`)}
+    <div class="desk-content">
+      <div class="closing"><p>整晚净收益</p><strong class="${tone(profit)}">${change(profit)}</strong></div>
+      <ol class="rounds" aria-label="三轮经营记录">${rounds}</ol>
+      <p class="explanation">收摊现金 ${money(game.cash)}，开摊本钱 ${money(STARTING_CASH)}。</p>
+    </div>
+    <div class="actions">${action("再开一局", "button", "restart")}</div>`;
+}
+
+function render(goToStage = false) {
+  renderSituation();
+  if (game.stage === "plan") {
+    desk.innerHTML = renderPlan();
+    updateQuote(document.getElementById("business-form"));
+  } else {
+    desk.innerHTML = game.stage === "result" ? renderResult() : renderReceipt();
+  }
+
+  if (goToStage) {
+    document.getElementById("desk-title").focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+}
+
+desk.addEventListener("change", event => {
+  if (event.target.form?.id === "business-form") updateQuote(event.target.form);
+});
+
+desk.addEventListener("submit", event => {
+  if (event.target.id !== "business-form") return;
+  event.preventDefault();
+  const fields = event.target.elements;
+  game = doBusiness(game, {
+    stock: Number(fields.stock.value),
+    price: Number(fields.price.value),
+    takeOrder: fields.order.value === "1"
+  });
+  render(true);
+});
+
+desk.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (button?.id === "advance") {
+    game = nextStage(game);
+    render(true);
+  }
+  if (button?.id === "restart") {
+    game = newGame((game.night + 1) % NIGHTS.length);
+    render(true);
+  }
+});
+
+// Pixel scenery is drawn locally so the game can be shared as a single file.
+function drawMarket(canvas, weather, round) {
+  const ctx = canvas.getContext("2d");
+  const width = canvas.width;
+  const raining = weather === "rain";
+  const closed = weather === "closed";
+  let seed = 61;
+
+  const pixel = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+  const shape = (points, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fill();
+  };
+  const random = max => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return Math.floor(seed / 4294967296 * max);
+  };
+  const glow = (x, y, radius, color) => {
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, "transparent");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  };
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 139);
+  sky.addColorStop(0, ["#21172e", "#18152e", "#1a1328", "#181422"][round]);
+  sky.addColorStop(1, raining ? "#443052" : "#663955");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, 200);
+  if (!raining) {
+    glow(349, 30, 50, "#f8ac7740");
+    shape([[342,19],[354,19],[361,26],[361,37],[355,44],[343,44],[337,38],[337,27]], "#f7b782");
+    pixel(351, 24, 5, 2, "#e78b71");
+    pixel(343, 35, 5, 3, "#e78b71");
+    for (let i = 0; i < 31; i++) pixel(random(width), 10 + random(70), 1, 1, i % 4 ? "#a67294" : "#f7ae94");
+  }
+
+  for (let x = -7; x < width;) {
+    const w = 11 + random(28);
+    const y = 51 + random(62) + Math.round((1 - Math.abs(x - 210) / 220) * 19);
+    pixel(x, y, w, 140 - y, ["#30203b", "#34223e", "#3e2744", "#452947"][random(4)]);
+    pixel(x + 2, y - 3, Math.max(5, w - 6), 3, "#422b48");
+    for (let wy = y + 6; wy < 124; wy += 10) {
+      for (let wx = x + 4; wx < x + w - 4; wx += 7) {
+        if (random(5) < 2) pixel(wx, wy, 2, 3, random(4) ? "#6c425c" : "#bd705b");
+      }
+    }
+    x += w + 2;
+  }
+
+  pixel(0, 126, width, 74, "#32253b");
+  shape([[0,155],[120,135],[316,135],[434,153],[434,200],[0,200]], raining ? "#342d44" : "#433047");
+  shape([[0,176],[156,142],[283,142],[434,177],[434,200],[0,200]], "#513749");
+  shape([[0,194],[185,162],[260,162],[434,197],[434,200],[0,200]], "#5c3d4d");
+  for (let i = 0; i < 80; i++) {
+    const x = random(width), y = 134 + random(65);
+    pixel(x, y, 2 + random(13), 1, ["#624253", "#392940", "#744858", "#51364e"][random(4)]);
+  }
+
+  function distantStall(x, y, w, colors) {
+    const [edge, fabric, light] = colors;
+    pixel(x + 6, y + 25, w - 11, 33, "#271c2e");
+    pixel(x + 9, y + 27, w - 17, 18, closed ? "#493246" : "#814f50");
+    if (!closed) {
+      glow(x + w / 2, y + 40, w / 1.6, light + "66");
+      pixel(x + 10, y + 33, w - 19, 2, "#bd785e");
+      for (let i = 12; i < w - 16; i += 7) pixel(x + i, y + 38, 5, 4, i % 3 ? "#96584e" : "#cf8958");
+    }
+    pixel(x + 4, y + 24, 3, 38, "#362338");
+    pixel(x + w - 7, y + 24, 3, 35, "#362338");
+    shape([[x+10,y+14],[x+w-12,y+14],[x+w,y+25],[x,y+25]], fabric);
+    pixel(x, y + 25, w, 4, edge);
+    for (let i = 7; i < w; i += 14) pixel(x + i, y + 25, 6, 3, fabric);
+    pixel(x + 6, y + 46, w - 11, 3, "#744554");
+    pixel(x + 6, y + 49, w - 11, 11, "#4e3148");
+  }
+
+  distantStall(4, 78, 88, ["#763e53", "#ad5d65", "#d47461"]);
+  distantStall(80, 92, 63, ["#553957", "#805377", "#dc8265"]);
+  distantStall(290, 90, 67, ["#62394f", "#a55766", "#ef855e"]);
+  distantStall(346, 75, 88, ["#613f5e", "#96637c", "#f38966"]);
+
+  let lastY = 36;
+  for (let x = 0; x < width; x += 2) {
+    const y = Math.round(34 + 19 * Math.sin(x / width * Math.PI) - 5 * x / width);
+    pixel(x, Math.min(y, lastY), 2, Math.abs(y - lastY) + 1, "#8a555c");
+    if (x % 28 === 12) {
+      pixel(x, y + 1, 1, 4, "#82515a");
+      glow(x, y + 7, 11, "#ff9b5370");
+      pixel(x - 1, y + 5, 4, 4, closed ? "#b0826e" : "#ffc175");
+      pixel(x, y + 6, 2, 2, closed ? "#c39679" : "#ffe1a3");
+    }
+    lastY = y;
+  }
+
+  glow(216, 139, 96, closed ? "#ba755123" : "#f08b535f");
+  shape([[119,172],[176,150],[263,150],[315,172],[265,181],[154,181]], "#392739");
+  pixel(143, 105, 150, 61, "#211927");
+  pixel(152, 111, 132, 35, closed ? "#553a47" : "#9e534c");
+  pixel(156, 113, 124, 21, closed ? "#674351" : "#c8765a");
+  pixel(156, 127, 124, 2, "#a76055");
+  pixel(146, 103, 5, 54, "#60384b");
+  pixel(285, 103, 5, 54, "#60384b");
+  if (!closed) {
+    glow(209, 129, 54, "#ffc07059");
+    pixel(157, 111, 121, 2, "#f8bd82");
+    pixel(157, 113, 121, 1, "#ffe2ab");
+    pixel(166, 127, 25, 9, "#72394a");
+    pixel(171, 125, 5, 10, "#d47f55");
+    pixel(180, 124, 6, 11, "#e69860");
+    pixel(232, 126, 40, 10, "#833e44");
+    for (let x = 236; x < 271; x += 7) {
+      pixel(x, 129 - random(4), 5, 6, "#e99952");
+      pixel(x + 1, 131, 3, 3, "#b64e3f");
+    }
+    for (const [x, y] of [[199,119],[204,116],[209,112],[213,107],[201,109]]) {
+      pixel(x, y, 4, 1, "#ffda9a8c");
+    }
+  } else {
+    for (let y = 115; y < 142; y += 5) pixel(153, y, 132, 2, "#805357");
+  }
+
+  pixel(141, 138, 153, 6, "#522f40");
+  pixel(141, 138, 153, 2, "#e28f67");
+  pixel(147, 144, 141, 22, "#8a4148");
+  pixel(150, 146, 135, 16, "#a94e4d");
+  pixel(151, 161, 133, 2, "#d07256");
+  pixel(148, 166, 140, 3, "#3a293a");
+  for (const x of [155, 275]) {
+    pixel(x, 168, 6, 4, "#231c2b");
+  }
+
+  shape([[146,77],[285,77],[304,102],[131,102]], "#b55153");
+  for (let column = 0; column < 10; column++) {
+    if (column % 2 === 0) {
+      shape([[146+column*13.9,77],[146+(column+1)*13.9,77],[131+(column+1)*17.3,102],[131+column*17.3,102]], "#e9a97e");
+    }
+  }
+  pixel(146, 76, 139, 2, "#f1ac82");
+  pixel(131, 102, 173, 5, "#71364a");
+  for (let column = 0; column < 10; column++) {
+    pixel(132 + column * 17, 102, 16, 4, column % 2 ? "#9b4550" : "#cd866b");
+  }
+
+  pixel(182, 64, 70, 23, "#613749");
+  pixel(183, 65, 68, 20, "#f0a867");
+  pixel(185, 67, 64, 16, "#52303e");
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffd087";
+  ctx.fillText("阿火烤串", 217, 75, 58);
+
+  function person(x, y, coat, facing) {
+    pixel(x - 5, y + 25, 17, 2, "#33273a");
+    pixel(x + 1, y, 7, 6, "#332239");
+    pixel(x + (facing ? 3 : 1), y + 3, 5, 5, "#c5846d");
+    pixel(x, y + 8, 9, 11, coat);
+    pixel(x - 1, y + 10, 2, 7, coat);
+    pixel(x + 2, y + 19, 3, 6, "#292434");
+    pixel(x + 6, y + 19, 3, 6, "#292434");
+  }
+
+  if (!closed) {
+    person(108, 126, "#b36b66", true);
+    person(321, 127, "#796681", false);
+    person(360, 142, "#af736c", false);
+    if (weather === "rush") {
+      person(72, 141, "#846886", true);
+      person(302, 151, "#8e586f", false);
+      person(123, 149, "#936479", true);
+    }
+  }
+
+  if (raining) {
+    for (let i = 0; i < 107; i++) {
+      const x = random(width), y = 8 + random(184);
+      pixel(x, y, 1, 4, i % 3 ? "#a2a3d060" : "#d7bdd97a");
+      pixel(x - 1, y + 4, 1, 2, "#a2a3d045");
+    }
+    for (const x of [108, 321, 360]) {
+      const y = x === 360 ? 141 : 126;
+      shape([[x-10,y],[x-6,y-6],[x+1,y-8],[x+8,y-7],[x+15,y]], "#8b5176");
+      pixel(x - 10, y, 25, 1, "#d88496");
+    }
+  }
+}
+
+render();
+</script>
+</body>
+</html>
